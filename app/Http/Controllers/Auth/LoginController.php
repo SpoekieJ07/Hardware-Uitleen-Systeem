@@ -7,6 +7,7 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -31,6 +32,7 @@ class LoginController extends Controller
         $this->ensureIsNotRateLimited($request);
 
         if (! Auth::attempt($request->only('email', 'password'), $request->boolean('remember'))) {
+            Log::warning('Failed login attempt.', ['ip' => $request->ip()]);
             RateLimiter::hit($this->throttleKey($request));
 
             throw ValidationException::withMessages([
