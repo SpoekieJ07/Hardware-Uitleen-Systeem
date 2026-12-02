@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
-
+use App\Support\EmailAddress;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Crypt;
 
 class User extends Authenticatable
 {
@@ -24,6 +26,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'email_hash',
     ];
 
 
@@ -31,8 +34,25 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'name' => 'encrypted',
             'password' => 'hashed',
         ];
+    }
+
+    protected function email(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $value === null ? null : Crypt::decryptString($value),
+            set: fn (string $value) => [
+                'email' => Crypt::encryptString(EmailAddress::normalize($value)),
+                'email_hash' => EmailAddress::lookupHash($value),
+            ],
+        );
+    }
+
+    public function getEmailForPasswordReset(): string
+    {
+        return EmailAddress::lookupHash($this->email);
     }
 
     public function hasRole(string $role): bool

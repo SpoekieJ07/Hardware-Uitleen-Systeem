@@ -138,7 +138,7 @@ class AdminloanController extends Controller
                         fputcsv($file, [
                             $loan->id,
                             $loan->hardware->name ?? 'Onbekend',
-                            $loan->borrower_name,
+                            $this->safeCsvValue($loan->borrower_name),
                             $loan->user->email ?? '',
                             $loan->quantity,
                             $loan->status,
@@ -153,6 +153,15 @@ class AdminloanController extends Controller
         };
 
         return response()->streamDownload($callback, $filename, $headers);
+    }
+
+    private function safeCsvValue(?string $value): ?string
+    {
+        if ($value !== null && preg_match('/^[\x00-\x20]*[=+\-@]/', $value) === 1) {
+            return "'" . $value;
+        }
+
+        return $value;
     }
 
     public function approve(Uitleen $loanRequest)
@@ -187,7 +196,9 @@ class AdminloanController extends Controller
                 Mail::to($loanRequest->user->email)->send(new LoanApprovedMail($loanRequest));
             }
         } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
+            report($e);
+
+            return back()->with('error', 'Er ging iets mis bij het goedkeuren van het verzoek.');
         }
 
         return back()->with('success', 'Verzoek goedgekeurd en e-mail verstuurd.');

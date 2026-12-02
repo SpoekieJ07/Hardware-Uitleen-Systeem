@@ -19,6 +19,7 @@ class Uitleen extends Model
         'reminder_sent_at',
     ];
     protected $casts = [
+        'borrower_name' => 'encrypted',
         'start_date' => 'date',
         'end_date' => 'date',
         'reminder_sent_at' => 'datetime',

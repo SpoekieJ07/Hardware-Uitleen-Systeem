@@ -40,3 +40,14 @@ it('logs a failed login attempt', function () {
 
     Log::shouldHaveReceived('warning')->once();
 });
+
+it('logs when a user is denied admin access', function () {
+    $user = User::factory()->create(['role' => 'user']);
+    Log::spy();
+
+    $this->actingAs($user)
+        ->get(route('admin.dashboard'))
+        ->assertForbidden();
+
+    Log::shouldHaveReceived('warning')->once();
+});

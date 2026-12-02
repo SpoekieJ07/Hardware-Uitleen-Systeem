@@ -7,6 +7,7 @@ use App\Models\Uitleen;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class UitleenController extends Controller
 {
@@ -80,6 +81,12 @@ class UitleenController extends Controller
     public function destroy(Uitleen $uitleen)
     {
         if ($uitleen->user_id !== Auth::id()) {
+            Log::warning('Unauthorized loan cancellation attempt.', [
+                'user_id' => Auth::id(),
+                'loan_id' => $uitleen->id,
+                'ip' => request()->ip(),
+            ]);
+
             abort(403);
         }
 
